@@ -1,0 +1,1 @@
+(function(){"use strict";var url="http://192.168.0.15/local/casa-di-mieri-tv-v03/index.html";function launch(){location.replace(url)}var b=document.getElementById("open");b.onclick=launch;b.focus();document.addEventListener("keydown",function(e){if(e.keyCode===10009){try{tizen.application.getCurrentApplication().exit()}catch(err){}}});setTimeout(launch,350)})();
