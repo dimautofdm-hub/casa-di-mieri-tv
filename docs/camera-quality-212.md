@@ -1,0 +1,3 @@
+# 2.1.2 Experimental all-HD mosaic
+
+Choose Tutte HD on the cameras page, then NVR for full-screen mosaic. Each HD session starts after the previous session settles; failed HD streams retry SD individually before snapshot fallback. Press HD attivo · torna SD or Tutto SD to restore the SD mosaic. CPU safeguards retain the 85% threshold and stop live sessions on sustained overload, falling back to previews if the CPU is still high. Decoded video dimensions appear when available. Selection is session-local; initial mode is SD. Physical playback, decoder capacity and network load are unverified. No camera, go2rtc, network or automation changes.
