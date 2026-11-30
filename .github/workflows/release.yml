@@ -15,13 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: python3 build.py
-      - run: python3 -m zipfile -t CasaDiMieriTV-2.5.1-unsigned.wgt
+      - run: python3 -m zipfile -t CasaDiMieriTV-2.5.2-unsigned.wgt
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.5.1 >/dev/null 2>&1; then
-            gh release upload v2.5.1 CasaDiMieriTV-2.5.1-unsigned.wgt --clobber
+          if gh release view v2.5.2 >/dev/null 2>&1; then
+            gh release upload v2.5.2 CasaDiMieriTV-2.5.2-unsigned.wgt --clobber
           else
-            gh release create v2.5.1 CasaDiMieriTV-2.5.1-unsigned.wgt --title "Casa Di Mieri TV 2.5.1" --notes "Native microphone diagnostic: manual 15-second local RMS test, capability and input enumeration, no recording or transmission. Requires signing and on-device testing. Existing Home Assistant launcher retained."
+            gh release create v2.5.2 CasaDiMieriTV-2.5.2-unsigned.wgt --title "Casa Di Mieri TV 2.5.2" --notes "Fix native microphone diagnostic layout: exclusive full-screen page, compact controls and no scrolling needed. Audio test unchanged."
           fi
