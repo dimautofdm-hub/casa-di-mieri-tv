@@ -13,13 +13,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: python3 build.py
-      - run: python3 -m zipfile -t CasaDiMieriTV-1.7.2-unsigned.wgt
+      - run: python3 -m zipfile -t CasaDiMieriTV-1.7.3-unsigned.wgt
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.7.2 >/dev/null 2>&1; then
-            gh release upload v1.7.2 CasaDiMieriTV-1.7.2-unsigned.wgt --clobber
+          if gh release view v1.7.3 >/dev/null 2>&1; then
+            gh release upload v1.7.3 CasaDiMieriTV-1.7.3-unsigned.wgt --clobber
           else
-            gh release create v1.7.2 CasaDiMieriTV-1.7.2-unsigned.wgt --title "Casa Di Mieri TV 1.7.2" --notes "Unsigned Tizen launcher; requires signing and a local Home Assistant dashboard."
+            gh release create v1.7.3 CasaDiMieriTV-1.7.3-unsigned.wgt --title "Casa Di Mieri TV 1.7.3" --notes "Unsigned Tizen launcher; requires signing and a local Home Assistant dashboard."
           fi
