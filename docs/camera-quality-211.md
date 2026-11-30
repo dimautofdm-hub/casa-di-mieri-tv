@@ -1,0 +1,3 @@
+# 2.1.1 Camera quality
+
+Default five-camera mosaic remains SD. Select a camera to restart only its HD stream, closing the other four. Return to mosaic restarts the selected grid profile. Optional Ingresso HD button uses HD for entrance and SD for four other cameras; Tutto SD restores the default. HD failure retries SD once before snapshot fallback. Labels identify stream profiles, not measured decoded resolution. Existing HA CPU guard and staggered peer launch retained. Native TV decoding, frame rate and actual HD negotiation require physical validation. No changes to camera integrations, RTSP endpoints, networks or automations.
