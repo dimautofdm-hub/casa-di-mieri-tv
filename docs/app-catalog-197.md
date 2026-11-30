@@ -1,0 +1,3 @@
+# 1.9.7 – App catalog
+
+Adds a live catalog of the TV source_list, deduplicated by exact name and paginated 12 per page. Existing quick controls and favorites preserved. Current source reported by HA, not inferred from a successful launch request. All source launches share a pending-request guard and 1.2s cooldown; existing 25s smart-launcher bypass retained. Offline catalog clears, no automatic source switching. JavaScript syntax and mocked pagination, duplicate suppression, offline behavior passed. Physical remote and application launch tests pending. Floor plans, firmware, root, HA automations unchanged. Previous version remains available.
