@@ -1,0 +1,3 @@
+# 2.3.0
+
+The launcher uses tv-230.html and a per-launch cache-busting parameter. The private HA page stays on the local server. Outdoor light state selects the day image or optional local nighttime JPEG; when the latter is absent, a one-time canvas-derived nighttime rendition of the existing photograph is used. Weather sky follows solar elevation independently. Notifications include unread and priority filters, counts and selection preservation. Intercom recording remains experimental and unchanged. JavaScript syntax checked; real TV rendering and remote navigation require on-device verification.
