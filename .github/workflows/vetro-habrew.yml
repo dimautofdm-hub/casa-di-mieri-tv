@@ -1,0 +1,21 @@
+name: Expose verified Vetro widget to HAbrew
+on:
+  push:
+    branches: [vetro-diagnostics]
+    paths: ['.github/workflows/vetro-habrew.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy verified diagnostic asset without replacing launcher
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vetro"
+          cd "$RUNNER_TEMP/vetro"
+          gh release download vetro-diagnostics-0.7.3 --pattern Vetro-0.7.3-app-only-unsigned.wgt
+          echo '17e0625cf576ca0e8acc8a32618461b58ce9757a9b88f7e3cde6f9c7d095659f  Vetro-0.7.3-app-only-unsigned.wgt' | sha256sum -c
+          gh release upload v1.9.2 Vetro-0.7.3-app-only-unsigned.wgt
