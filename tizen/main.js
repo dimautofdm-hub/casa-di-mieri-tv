@@ -1,10 +1,10 @@
 (function(){"use strict";
-var url="http://192.168.0.15/local/casa-di-mieri-tv-v03/tv-222.html", health=url.replace(/tv-222\.html$/,"health-200.svg"), own="CasaDMi001.SmartHome";
+var url="http://192.168.0.15/local/casa-di-mieri-tv-v03/tv-223.html", health=url.replace(/tv-223\.html$/,"health-200.svg"), own="CasaDMi001.SmartHome";
 var known=[["Netflix","org.tizen.netflix-app","N","#b20710"],["Prime Video","org.tizen.primevideo","prime","#1574a9"],["YouTube","9Ur5IzDKqV.TizenYouTube","▶","#c51922"],["DAZN","yu1NM3vHsU.DAZN","DAZN","#242424"],["Disney+","MCmYXNxgcu.DisneyPlus","Disney+","#22396b"],["RaiPlay","5im3FztIhW.RaiTVtizen","Rai","#176c9d"],["Mediaset Infinity","g3zzYA7yO8.InfinityNew","∞","#53437f"],["NOW","jcz0WrZYdy.NOWTV","NOW","#227c70"],["Spotify","rJeHak5zRg.Spotify","≋","#18784c"],["Plex","kIciSQlYEM.plex","Plex","#795a12"],["Twitch","Jz7aUrV2Q4.Twitch","Twitch","#6441a5"],["Xbox","GHI3a0zMSx.XboxGamePass","Xbox","#176f28"],["Browser","org.tizen.browser","WWW","#356182"]];
 var $=function(id){return document.getElementById(id)},apps=known.slice(),page=0,busy=false,stay=false,seq=0,autoTimer=null,launchTimer=null;
 function msg(t){$("message").textContent=t}
 function pinLocal(){stay=true;clearTimeout(autoTimer);try{history.replaceState({cdmLocal:true},"")}catch(e){}}
-function enter(){pinLocal();location.assign(url+"?cdm_native=1")}
+function enter(){pinLocal();location.assign(url+"?cdm_native=1&rev="+Date.now())}
 function probe(auto,immediate){var id=++seq,done=false,img=new Image(),timer=setTimeout(function(){finish(false)},4500);$("status").textContent="Verifica collegamento Home Assistant…";function finish(ok){if(done||id!==seq)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;$("status").textContent=ok?"Server raggiungibile · apri casa oppure resta in locale":"Home Assistant non raggiungibile · modalità locale";if(ok&&auto&&(!stay||immediate)){if(immediate)enter();else autoTimer=setTimeout(function(){if(!stay&&!document.hidden)enter()},900)}}img.onload=function(){finish(true)};img.onerror=function(){finish(false)};img.src=health+"?t="+Date.now()}
 function appAPI(){return window.tizen&&window.tizen.application}
 var localKey="cdm_recent_native_220",localRecent=[],localMode=false;
