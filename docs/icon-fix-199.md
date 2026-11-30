@@ -1,0 +1,3 @@
+# 1.9.9 – Tizen icon correction
+
+Physical TV screenshot showed unequal favorite tile heights and missing Prime Video artwork. Explicit equal width/height and absolute contained artwork replace aspect-ratio-dependent sizing. Prime Video uses locally embedded user-supplied JPEG and corrected vector fallback viewBox. All SVG roots normalized for contained scaling. Grid status label shortened at zero exchange and clipped to a single line. Syntax checked; physical TV visual confirmation pending. Previous 1.9.8 HTML and favorites storage preserved. No firmware, root, floor plan or automation changes.
