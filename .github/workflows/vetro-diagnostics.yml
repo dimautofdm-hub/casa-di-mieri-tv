@@ -1,0 +1,77 @@
+name: Build Vetro diagnostics (app-only)
+on:
+  push:
+    branches: [vetro-diagnostics]
+    paths: ['.github/workflows/vetro-diagnostics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: andrearicci93/vetro
+          ref: 58970ce1f88a4bc87a4544f7386f692c66c7e2d2
+          persist-credentials: false
+          path: upstream
+      - name: Build unsigned app-only widget
+        shell: bash
+        run: |
+          cd upstream
+          git rev-parse HEAD | grep -Fx '58970ce1f88a4bc87a4544f7386f692c66c7e2d2'
+          grep -F "mode: 'app-only'" app/service/platform.js
+          grep -F "return unavailable('execute')" app/service/platform.js
+          # Keep the diagnostic service off at cold boot; open the app manually.
+          sed -i 's/auto-restart="true" on-boot="true"/auto-restart="false" on-boot="false"/' app/config.xml
+          grep -F 'auto-restart="false" on-boot="false"' app/config.xml
+          mkdir -p "$RUNNER_TEMP/vetro"
+          cd app
+          OUT="$RUNNER_TEMP/vetro/Vetro-0.7.3-app-only-unsigned.wgt" node build.cjs
+      - name: Verify package boundaries
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/vetro/Vetro-0.7.3-app-only-unsigned.wgt" <<'PY'
+          import sys, zipfile, xml.etree.ElementTree as ET, pathlib
+          p = pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names = z.namelist()
+              assert len(names) == len(set(names))
+              assert not any(n.startswith(('/', 'rooting/', 'payload/')) or '..' in n.split('/') or n.lower().endswith(('.p12', '.pfx', '.key', '.pem')) for n in names)
+              assert not any('sdb-client' in n.lower() or 'root-agent' in n.lower() or 'samsungtvremoteinputagent' in n.lower() for n in names)
+              assert 'LICENSE' in names and 'THIRD_PARTY_NOTICES.md' in names
+              adapter = z.read('service/platform.js').decode()
+              assert "mode: 'app-only'" in adapter and "return unavailable('execute')" in adapter
+              ns = {'t': 'http://tizen.org/ns/widgets'}
+              config = ET.fromstring(z.read('config.xml'))
+              service = config.find('t:service', ns)
+              assert service is not None and service.attrib['on-boot'] == 'false' and service.attrib['auto-restart'] == 'false'
+              assert config.find('t:application', ns).attrib['package'] == 'vetrotvapp'
+              print('Verified app-only, no boot service, ZIP CRC,', len(names), 'files')
+          PY
+          cd "$RUNNER_TEMP/vetro"
+          sha256sum *.wgt > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vetro-diagnostics
+          path: ${{ runner.temp }}/vetro/
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: vetro-diagnostics
+          path: dist
+      - name: Publish isolated prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          gh release create vetro-diagnostics-0.7.3 Vetro-0.7.3-app-only-unsigned.wgt SHA256SUMS.txt --target "${GITHUB_SHA}" --prerelease --latest=false --title "Vetro 0.7.3 - diagnostics app-only" --notes "Unofficial unsigned build of MIT-licensed Vetro at 58970ce1f88a4bc87a4544f7386f692c66c7e2d2. App-only adapter, no root integration. Boot and auto-restart flags disabled for manual diagnostics. Separate from Casa Di Mieri TV."
