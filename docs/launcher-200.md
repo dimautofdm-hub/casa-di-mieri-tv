@@ -1,0 +1,5 @@
+# 2.0.0 – Local launcher
+
+The packaged startup page remains available when the HA web asset cannot be reached. A cache-busted image probe with a 4.5-second deadline checks asset reachability, not HA authentication or websocket health. When reachable, the default path opens the existing HA dashboard after a short delay. Local mode uses the Tizen Application API, a curated fallback catalog, and installed visible apps when enumeration is supported; launch errors are shown, never reported as playback success. Direct broadcast TV uses the documented TV viewer ID. Dashboard link back uses history and is only shown on native entry (may disappear after OAuth navigation). If remote navigation fails, exit and reopen the app. No remote privileged bridge or stored HA credentials in the package. Existing HA launcher automations and remote preferences unchanged. Full offline home automation and native global launcher replacement are not supported. Physical TV test required.
+
+References: https://docs.stg.tizen.org/application/web/api/6.5/device_api/tv/tizen/application.html ; https://developer.samsung.com/smarttv/develop/faq/other-features.html
