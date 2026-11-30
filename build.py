@@ -1,7 +1,7 @@
 """Build the unsigned Tizen launcher. Signing is handled separately."""
 import pathlib, zipfile, struct, zlib
 root = pathlib.Path(__file__).parent
-out = root / "CasaDiMieriTV-2.1.3-unsigned.wgt"
+out = root / "CasaDiMieriTV-2.2.0-unsigned.wgt"
 def chunk(t, d):
     return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
 rows = []
