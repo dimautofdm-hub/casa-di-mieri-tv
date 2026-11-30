@@ -1,0 +1,3 @@
+# 2.2.2 Experimental doorbell recorder
+
+Open Videocitofono, wait for the original BTicino WebRTC live stream, then REC. Only the received video track is recorded, never a microphone or Tapo fallback. Tries supported MP4/WebM MIME types; stops after 30 seconds or 8 MiB, on source close or page visibility loss. Review or discard the clip locally; it is retained only in page memory, not persisted or sent to Telegram. Unsupported API disables REC. No extra connection to the intercom, changes to door control or HA automations. Syntax and mock record/stop/review/discard tests passed; actual Tizen encoder and playback unverified.
