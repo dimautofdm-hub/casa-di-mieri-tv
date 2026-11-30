@@ -1,0 +1,3 @@
+# 1.9.6 – Floor plans
+
+Retains existing floor geometry and entity IDs. Builds each isometric floor lazily, preserves 2D as fallback, and remembers selected view. Fits projection to actual plan boundaries, corrects material mapping, lowers wall extrusion and enlarges labels. Updates only the visible floor and adds status indicators for shared heating, climate, TV and upstairs robot. Robot animation indicates activity, not location. Existing control confirmation preserved. Tested both SVG constructions and 2D switching with a simulated DOM using actual source SVGs; physical television layout requires visual verification. Prior HTML remains available. No firmware or root changes.
