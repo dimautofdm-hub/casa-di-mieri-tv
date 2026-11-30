@@ -1,0 +1,3 @@
+# 1.9.5 – Rendering and performance
+
+Removes two polling timers (settings and soundbar); updates via existing state events and page entry. Moves soundbar controls into the main closure; tests mock online state, mode selection request and disconnected state. Coalesced state rendering is skipped when hidden and refreshed on resume; websocket subscriptions, notifications and camera handling remain unchanged. Removes redundant connection rendering and unnecessary cloud diagnostic layout calculations. Clock and screensaver tick skip hidden documents. JavaScript syntax checked; real TV interaction and CPU/RAM benchmark remain pending. The 1.9.4 HTML stays available. No firmware or root changes.
