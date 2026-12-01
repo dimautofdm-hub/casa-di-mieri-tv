@@ -9,13 +9,13 @@
   "theme_color": "#06152f",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/dimautofdm-hub/casa-di-mieri-tv/3c66efed882b130a9deb703e577b76911c2ccd3f/mobile/apple-touch-icon.png",
+      "src": "https://raw.githubusercontent.com/dimautofdm-hub/casa-di-mieri-tv/main/mobile/apple-touch-icon-v3.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/local/cdm-brand/icon.svg?v=1",
+      "src": "/local/cdm-mobile/samsung-mark-v1.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
