@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://casadimieri.local/tv" version="2.5.3" viewmodes="maximized">
-  <tizen:application id="CasaDMi001.SmartHome" package="CasaDMi001" required_version="5.5"/>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://casadimieri.local/tv" version="2.5.4" viewmodes="maximized">
+  <tizen:application id="CasaDMi001.SmartHome" package="CasaDMi001" required_version="6.0"/>
   <content src="index.html"/>
   <icon src="icon.png"/>
   <name>Casa Di Mieri TV</name>
@@ -12,6 +12,7 @@
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/mediacapture"/>
   <tizen:privilege name="http://tizen.org/privilege/recorder"/>
+  <tizen:privilege name="http://developer.samsung.com/privilege/voicecontrol"/>
   <tizen:privilege name="http://developer.samsung.com/privilege/microphone"/>
   <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
   <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
