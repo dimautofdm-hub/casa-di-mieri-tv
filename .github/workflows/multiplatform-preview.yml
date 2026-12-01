@@ -26,6 +26,36 @@ jobs:
       - name: Build Android TV debug APK
         working-directory: multiplatform/android
         run: gradle :app:assembleDebug --no-daemon
+      - name: Sign Android TV APK with permanent key
+        env:
+          CDM_KEYSTORE_BASE64: ${{ secrets.CDM_KEYSTORE_BASE64 }}
+          CDM_KEYSTORE_PASSWORD: ${{ secrets.CDM_KEYSTORE_PASSWORD }}
+          CDM_CERT_SHA256: 4b5167dd7be6d210b5b4df3384152c29fd82e9dac74611b0cc2a4a0af7966f5b
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CDM_KEYSTORE_BASE64" || -z "$CDM_KEYSTORE_PASSWORD" ]]; then
+            echo '::error::Configure CDM_KEYSTORE_BASE64 and CDM_KEYSTORE_PASSWORD in repository Actions secrets.'
+            exit 1
+          fi
+          umask 077
+          workdir="$(mktemp -d "$RUNNER_TEMP/cdm-sign.XXXXXX")"
+          trap 'rm -rf "$workdir"' EXIT
+          printf '%s' "$CDM_KEYSTORE_BASE64" | base64 --decode > "$workdir/cdm.p12"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$signer"
+          apk=multiplatform/android/app/build/outputs/apk/debug/app-debug.apk
+          "$signer" sign --ks "$workdir/cdm.p12" --ks-type PKCS12 --ks-key-alias cdm-android --ks-pass env:CDM_KEYSTORE_PASSWORD --key-pass env:CDM_KEYSTORE_PASSWORD --out "$workdir/signed.apk" "$apk"
+          "$signer" verify --verbose --print-certs "$workdir/signed.apk" > "$workdir/verify.txt"
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$workdir/verify.txt")"
+          if [[ "$actual" != "$CDM_CERT_SHA256" ]]; then
+            echo '::error::Unexpected signing certificate. APK will not be published.'
+            exit 1
+          fi
+          mv "$workdir/signed.apk" "$apk"
+          echo "Permanent Android signing certificate verified: $actual"
       - uses: actions/upload-artifact@v4
         with:
           name: casa-di-mieri-tv-android-preview
