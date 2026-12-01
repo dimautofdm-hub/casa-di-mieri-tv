@@ -15,13 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: python3 build.py
-      - run: python3 -m zipfile -t CasaDiMieriTV-2.5.4-unsigned.wgt
+      - run: python3 -m zipfile -t CasaDiMieriTV-2.5.5-unsigned.wgt
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.5.4 >/dev/null 2>&1; then
-            gh release upload v2.5.4 CasaDiMieriTV-2.5.4-unsigned.wgt --clobber
+          if gh release view v2.5.5 >/dev/null 2>&1; then
+            gh release upload v2.5.5 CasaDiMieriTV-2.5.5-unsigned.wgt --clobber
           else
-            gh release create v2.5.4 CasaDiMieriTV-2.5.4-unsigned.wgt --title "Casa Di Mieri TV 2.5.4" --notes "Samsung VoiceInteraction foreground diagnostic: public voicecontrol privilege, Bixby navigation and title callbacks for 60 seconds. No audio recording, no device actions, no Gemini requests. Existing tests retained."
+            gh release create v2.5.5 CasaDiMieriTV-2.5.5-unsigned.wgt --title "Casa Di Mieri TV 2.5.5" --notes "Bixby VoiceInteraction menu for four read-only Gemini analyses. Native handoff to authenticated Home Assistant page; diagnostic modes retained. No raw microphone capture for voice commands."
           fi
