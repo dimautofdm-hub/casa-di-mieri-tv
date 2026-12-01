@@ -1,6 +1,11 @@
 package it.casadimieri.tv;
 
 import android.app.Activity;
+import android.content.*;
+import android.content.pm.*;
+import android.graphics.drawable.Drawable;
+import android.provider.Settings;
+import java.util.*;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.net.Uri;
@@ -18,6 +23,10 @@ public class MainActivity extends Activity {
     private String configured = "";
     private URI allowed;
     private LinearLayout bar;
+    private ScrollView apps;
+    private GridLayout appGrid;
+    private Button appButton;
+    private boolean appMode = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -29,8 +38,10 @@ public class MainActivity extends Activity {
         Button home = button("Casa", v -> openHome());
         Button back = button("Indietro", v -> goBack());
         Button settings = button("Impostazioni", v -> configure());
-        Button fullscreen = button("Schermo intero", v -> bar.setVisibility(View.GONE));
-        bar.addView(home); bar.addView(back); bar.addView(settings); bar.addView(fullscreen);
+        Button fullscreen = button("Schermo intero", v -> { showWeb(); bar.setVisibility(View.GONE); status.setVisibility(View.GONE); web.requestFocus(); });
+        appButton = button("App", v -> showApps());
+        Button defaultHome = button("Launcher predefinito", v -> chooseHome());
+        bar.addView(home); bar.addView(appButton); bar.addView(back); bar.addView(settings); bar.addView(defaultHome); bar.addView(fullscreen);
         status = new TextView(this);
         status.setTextColor(Color.WHITE);
         status.setPadding(16,8,16,8);
@@ -62,9 +73,17 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(web, new LinearLayout.LayoutParams(-1,0,1));
+        apps = new ScrollView(this);
+        apps.setFillViewport(true);
+        apps.setVisibility(View.GONE);
+        appGrid = new GridLayout(this);
+        appGrid.setColumnCount(5);
+        appGrid.setPadding(dp(16),dp(8),dp(16),dp(16));
+        apps.addView(appGrid);
+        root.addView(apps, new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
         configured = getPreferences(MODE_PRIVATE).getString("url","");
-        if (configured.isEmpty()) settings.requestFocus(); else openHome();
+        if (configured.isEmpty()) showApps(); else openHome();
     }
     private Button button(String text, View.OnClickListener action) {
         Button b = new Button(this); b.setText(text); b.setAllCaps(false);
@@ -116,6 +135,7 @@ public class MainActivity extends Activity {
         dlg.show();
     }
     private void openHome() {
+        showWeb();
         allowed=validate(configured);
         if (allowed==null) { configure(); return; }
         status.setText("Connessione…");
@@ -123,15 +143,88 @@ public class MainActivity extends Activity {
         web.requestFocus();
     }
     private void goBack() {
-        if (bar.getVisibility()!=View.VISIBLE) { bar.setVisibility(View.VISIBLE); return; }
+        if (appMode) { showWeb(); if (configured.isEmpty()) showApps(); else appButton.requestFocus(); return; }
+        if (bar.getVisibility()!=View.VISIBLE) { bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE); appButton.requestFocus(); return; }
         if (web.canGoBack()) web.goBack(); else bar.getChildAt(0).requestFocus();
     }
     @Override public void onBackPressed() { goBack(); }
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getKeyCode()==KeyEvent.KEYCODE_MENU && event.getAction()==KeyEvent.ACTION_UP) {
-            bar.setVisibility(View.VISIBLE); configure(); return true;
+            bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE); showApps(); return true;
         }
         return super.dispatchKeyEvent(event);
+    }
+    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private void showWeb() {
+        appMode=false;
+        if(apps!=null) apps.setVisibility(View.GONE);
+        if(web!=null) web.setVisibility(View.VISIBLE);
+    }
+    private void chooseHome() {
+        try {
+            startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            new AlertDialog.Builder(this).setTitle("Launcher predefinito")
+                .setMessage("La TV potrebbe non consentire il cambio della Home. Casa Di Mieri resta disponibile come app normale. Nessun launcher originale è stato disattivato.")
+                .setPositiveButton("OK",null).show();
+        }
+    }
+    private void showApps() {
+        appMode=true;
+        bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE);
+        web.setVisibility(View.GONE); apps.setVisibility(View.VISIBLE);
+        status.setText("Le tue app · Tieni premuto OK per aggiungere o rimuovere dai preferiti");
+        appGrid.removeAllViews();
+        PackageManager pm=getPackageManager();
+        Map<String,ResolveInfo> found=new LinkedHashMap<>();
+        for(String category:new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER,Intent.CATEGORY_LAUNCHER}) {
+            Intent query=new Intent(Intent.ACTION_MAIN).addCategory(category);
+            for(ResolveInfo ri:pm.queryIntentActivities(query,0)) {
+                if(ri.activityInfo==null || getPackageName().equals(ri.activityInfo.packageName)) continue;
+                found.putIfAbsent(ri.activityInfo.packageName,ri);
+            }
+        }
+        Set<String> favorites=new HashSet<>(getPreferences(MODE_PRIVATE).getStringSet("favorites",Collections.emptySet()));
+        ArrayList<ResolveInfo> entries=new ArrayList<>(found.values());
+        entries.sort((a,b)->{
+            int priority=Boolean.compare(favorites.contains(b.activityInfo.packageName), favorites.contains(a.activityInfo.packageName));
+            return priority!=0?priority:a.loadLabel(pm).toString().compareToIgnoreCase(b.loadLabel(pm).toString());
+        });
+        int width=Math.max(dp(100),(getResources().getDisplayMetrics().widthPixels-dp(72))/5);
+        for(ResolveInfo ri:entries) {
+            String pkg=ri.activityInfo.packageName;
+            Button tile=button((favorites.contains(pkg)?"★ ":"")+ri.loadLabel(pm), v->{
+                Intent launch=new Intent(Intent.ACTION_MAIN)
+                    .setComponent(new ComponentName(pkg,ri.activityInfo.name))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                try { startActivity(launch); }
+                catch(ActivityNotFoundException|SecurityException e) { Toast.makeText(this,"App non avviabile",Toast.LENGTH_SHORT).show(); }
+            });
+            Drawable icon=ri.loadIcon(pm);
+            if(icon!=null) {
+                icon.setBounds(0,0,dp(48),dp(48));
+                tile.setCompoundDrawables(null,icon,null,null);
+                tile.setCompoundDrawablePadding(dp(5));
+            }
+            tile.setMaxLines(2); tile.setTextSize(13);
+            tile.setOnLongClickListener(v->{
+                Set<String> updated=new HashSet<>(getPreferences(MODE_PRIVATE).getStringSet("favorites",Collections.emptySet()));
+                if(!updated.add(pkg))updated.remove(pkg);
+                getPreferences(MODE_PRIVATE).edit().putStringSet("favorites",updated).apply();
+                showApps(); return true;
+            });
+            GridLayout.LayoutParams lp=new GridLayout.LayoutParams();
+            lp.width=width; lp.height=dp(106); lp.setMargins(dp(4),dp(4),dp(4),dp(4));
+            appGrid.addView(tile,lp);
+        }
+        if(appGrid.getChildCount()>0)appGrid.getChildAt(0).requestFocus(); else appButton.requestFocus();
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent); setIntent(intent);
+        if(intent.hasCategory(Intent.CATEGORY_HOME)) {
+            bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE);
+            if(configured.isEmpty())showApps(); else openHome();
+        }
     }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if(web!=null)web.onResume(); }
