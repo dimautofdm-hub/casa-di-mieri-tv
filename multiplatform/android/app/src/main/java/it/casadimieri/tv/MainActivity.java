@@ -19,6 +19,9 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private LinearLayout bootOverlay;
+    private boolean bootVisible=false;
+    private int bootEpoch=0;
     private TextView status;
     private String configured = "";
     private URI allowed;
@@ -70,12 +73,15 @@ public class MainActivity extends Activity {
                 if (!ok) status.setText("Navigazione esterna bloccata. Apri Impostazioni per cambiare server.");
                 return !ok;
             }
+            @Override public void onPageCommitVisible(WebView view, String url) {
+                if (sameOrigin(url)) hideBoot();
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 if (sameOrigin(url)) status.setText("Casa Di Mieri TV · " + allowed.getHost());
                 if (trustedAndroidPage(url)) view.evaluateJavascript("window.cdmAndroidNative=true;", null);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError error) {
-                if (req.isForMainFrame()) status.setText("Pagina non raggiungibile. Verifica rete, indirizzo e percorso.");
+                if (req.isForMainFrame()) { hideBoot(); showApps(); status.setText("Home Assistant non raggiungibile · modalità locale"); }
             }
         });
         root.addView(web, new LinearLayout.LayoutParams(-1,0,1));
@@ -87,9 +93,61 @@ public class MainActivity extends Activity {
         appGrid.setPadding(dp(16),dp(8),dp(16),dp(16));
         apps.addView(appGrid);
         root.addView(apps, new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(root);
+        FrameLayout shell = new FrameLayout(this);
+        shell.setBackgroundColor(Color.rgb(2,15,48));
+        shell.addView(root,new FrameLayout.LayoutParams(-1,-1));
+        bootOverlay = new LinearLayout(this);
+        bootOverlay.setOrientation(LinearLayout.VERTICAL);
+        bootOverlay.setGravity(android.view.Gravity.CENTER);
+        bootOverlay.setBackgroundColor(Color.rgb(2,15,48));
+        bootOverlay.setClickable(true);
+        bootOverlay.setFocusable(true);
+        ImageView emblem = new ImageView(this);
+        emblem.setImageResource(R.drawable.home_icon);
+        emblem.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        bootOverlay.addView(emblem,new LinearLayout.LayoutParams(dp(132),dp(132)));
+        TextView bootTitle = new TextView(this);
+        bootTitle.setText("Casa Di Mieri");
+        bootTitle.setTextColor(Color.rgb(255,244,216));
+        bootTitle.setTextSize(32);
+        bootTitle.setGravity(android.view.Gravity.CENTER);
+        bootOverlay.addView(bootTitle,new LinearLayout.LayoutParams(-2,-2));
+        ProgressBar bootProgress = new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        bootProgress.setIndeterminate(true);
+        bootProgress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,221,145)));
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(dp(120),dp(4));
+        progressParams.topMargin=dp(18);
+        bootOverlay.addView(bootProgress,progressParams);
+        TextView bootLabel = new TextView(this);
+        bootLabel.setText("Connessione in corso");
+        bootLabel.setTextColor(Color.rgb(232,201,141));
+        bootLabel.setPadding(0,dp(12),0,0);
+        bootOverlay.addView(bootLabel,new LinearLayout.LayoutParams(-2,-2));
+        bootOverlay.setVisibility(View.GONE);
+        shell.addView(bootOverlay,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(shell);
         configured = getPreferences(MODE_PRIVATE).getString("url","");
         if (configured.isEmpty()) showApps(); else openHome();
+    }
+    private void showBoot() {
+        if(bootOverlay==null)return;
+        final int epoch=++bootEpoch;
+        bootVisible=true;
+        bootOverlay.setAlpha(1f);
+        bootOverlay.setVisibility(View.VISIBLE);
+        bootOverlay.requestFocus();
+        bootOverlay.postDelayed(() -> {
+            if(bootVisible&&epoch==bootEpoch){
+                hideBoot(); showApps();
+                status.setText("Home Assistant non raggiungibile · modalità locale");
+            }
+        },12000);
+    }
+    private void hideBoot() {
+        bootEpoch++;
+        bootVisible=false;
+        if(bootOverlay!=null){bootOverlay.setVisibility(View.GONE);bootOverlay.setAlpha(1f);}
+        if(web!=null&&!appMode)web.requestFocus();
     }
     private Button button(String text, View.OnClickListener action) {
         Button b = new Button(this); b.setText(text); b.setAllCaps(false);
@@ -145,8 +203,8 @@ public class MainActivity extends Activity {
         allowed=validate(configured);
         if (allowed==null) { configure(); return; }
         status.setText("Connessione…");
-        web.loadUrl(configured);
-        web.requestFocus();
+        showBoot();
+        web.loadUrl(configured+"?cdm_boot="+System.currentTimeMillis());
     }
     private void goBack() {
         if (appMode) { if (configured.isEmpty()) showApps(); else showWeb(); return; }
@@ -158,6 +216,10 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() { goBack(); }
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if(bootVisible){
+            if(event.getAction()==KeyEvent.ACTION_UP&&(event.getKeyCode()==KeyEvent.KEYCODE_BACK||event.getKeyCode()==KeyEvent.KEYCODE_MENU)){hideBoot();showApps();}
+            return true;
+        }
         if (event.getKeyCode()==KeyEvent.KEYCODE_MENU && event.getAction()==KeyEvent.ACTION_UP) {
             bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE); showApps(); return true;
         }
@@ -214,6 +276,7 @@ public class MainActivity extends Activity {
         }
     }
     private void showApps() {
+        hideBoot();
         appMode=true;
         bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE);
         web.setVisibility(View.GONE); apps.setVisibility(View.VISIBLE);
@@ -270,6 +333,6 @@ public class MainActivity extends Activity {
         }
     }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if(web!=null){web.onResume(); if(!appMode)showWeb();} }
+    @Override protected void onResume() { super.onResume(); if(web!=null){web.onResume(); if(!appMode&&!bootVisible)showWeb();} }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 }
