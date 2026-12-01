@@ -5,11 +5,11 @@
   "start_url": "/local/cdm-mobile/app.html",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#102d46",
-  "theme_color": "#102d46",
+  "background_color": "#020f30",
+  "theme_color": "#020f30",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "/local/cdm-brand/icon.svg?v=1",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
