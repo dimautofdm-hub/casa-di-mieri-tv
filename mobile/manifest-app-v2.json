@@ -1,0 +1,24 @@
+{
+  "name": "Casa Di Mieri",
+  "short_name": "Casa Di Mieri",
+  "id": "/local/cdm-mobile/app.html",
+  "start_url": "/local/cdm-mobile/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#102d46",
+  "theme_color": "#102d46",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/dimautofdm-hub/casa-di-mieri-tv/3c66efed882b130a9deb703e577b76911c2ccd3f/mobile/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/local/cdm-brand/icon.svg?v=1",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
