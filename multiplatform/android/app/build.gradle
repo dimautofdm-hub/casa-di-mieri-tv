@@ -6,8 +6,8 @@ android {
         applicationId 'it.casadimieri.tv'
         minSdk 26
         targetSdk 34
-        versionCode 30001
-        versionName '3.0.0-alpha1'
+        versionCode 30002
+        versionName '3.0.0-alpha2'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
