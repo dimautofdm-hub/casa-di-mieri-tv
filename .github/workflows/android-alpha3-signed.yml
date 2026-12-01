@@ -1,0 +1,70 @@
+name: Android Alpha 3 signed migration
+on:
+  push:
+    branches: [multiplatform-3.0]
+    paths: ['.github/workflows/android-alpha3-signed.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign-alpha3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46717194578
+          name: casa-di-mieri-tv-android-preview
+          path: alpha3
+      - name: Sign Android TV APK with permanent key
+        env:
+          CDM_KEYSTORE_BASE64: ${{ secrets.CDM_KEYSTORE_BASE64 }}
+          CDM_KEYSTORE_PASSWORD: ${{ secrets.CDM_KEYSTORE_PASSWORD }}
+          CDM_CERT_SHA256: 4b5167dd7be6d210b5b4df3384152c29fd82e9dac74611b0cc2a4a0af7966f5b
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CDM_KEYSTORE_BASE64" || -z "$CDM_KEYSTORE_PASSWORD" ]]; then
+            echo '::error::Configure CDM_KEYSTORE_BASE64 and CDM_KEYSTORE_PASSWORD in repository Actions secrets.'
+            exit 1
+          fi
+          umask 077
+          workdir="$(mktemp -d "$RUNNER_TEMP/cdm-sign.XXXXXX")"
+          trap 'rm -rf "$workdir"' EXIT
+          printf '%s' "$CDM_KEYSTORE_BASE64" | base64 --decode > "$workdir/cdm.p12"
+          keytool -exportcert -alias cdm-android -keystore "$workdir/cdm.p12" -storetype PKCS12 -storepass:env CDM_KEYSTORE_PASSWORD -file "$workdir/cert.der"
+          key_digest="$(sha256sum "$workdir/cert.der" | cut -d " " -f 1)"
+          echo "Keystore public certificate SHA-256: $key_digest"
+          if [[ "$key_digest" != "$CDM_CERT_SHA256" ]]; then
+            echo "::error::The configured keystore certificate does not match the pinned public certificate."
+            exit 1
+          fi
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$signer"
+          apk=alpha3/app-debug.apk
+          printf '%s  %s\n' '03aaa39823b3c846ffeed205624bf46f53d2eb272682d82268a7cd8291aa4965' "$apk" | sha256sum --check
+          "$signer" sign --ks "$workdir/cdm.p12" --ks-type PKCS12 --ks-key-alias cdm-android --ks-pass env:CDM_KEYSTORE_PASSWORD --key-pass env:CDM_KEYSTORE_PASSWORD --out "$workdir/signed.apk" "$apk"
+          "$signer" verify --verbose --print-certs "$workdir/signed.apk" > "$workdir/verify.txt"
+          grep -E "Number of signers|certificate SHA-256 digest" "$workdir/verify.txt" || true
+          actual="$(sed -nE 's/^[[:space:]]*(Signer #[0-9]+|V[0-9.]+ Signer( #[0-9]+)?:?)[[:space:]]+certificate SHA-256 digest:[[:space:]]*//p' "$workdir/verify.txt" | tr -d '[:blank:]:' | tr '[:upper:]' '[:lower:]' | sort -u)"
+          count="$(sed -nE 's/^[[:space:]]*Number of signers:[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' "$workdir/verify.txt")"
+          echo "APK public certificate SHA-256: $actual (signers: $count)"
+          if [[ "$count" != "1" || "$actual" != "$CDM_CERT_SHA256" ]]; then
+            echo '::error::Unexpected signing certificate. APK will not be published.'
+            exit 1
+          fi
+          mv "$workdir/signed.apk" "$apk"
+          echo "Permanent Android signing certificate verified: $actual"
+      - name: Record signed APK checksum
+        run: cd alpha3 && sha256sum app-debug.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: casa-di-mieri-tv-android-alpha3-signed
+          path: alpha3/
