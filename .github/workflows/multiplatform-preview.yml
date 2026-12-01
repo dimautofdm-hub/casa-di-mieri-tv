@@ -57,8 +57,8 @@ jobs:
           "$signer" sign --ks "$workdir/cdm.p12" --ks-type PKCS12 --ks-key-alias cdm-android --ks-pass env:CDM_KEYSTORE_PASSWORD --key-pass env:CDM_KEYSTORE_PASSWORD --out "$workdir/signed.apk" "$apk"
           "$signer" verify --verbose --print-certs "$workdir/signed.apk" > "$workdir/verify.txt"
           grep -E "Number of signers|certificate SHA-256 digest" "$workdir/verify.txt" || true
-          actual="$(sed -nE 's/^[[:space:]]*Signer #1 certificate SHA-256 digest:[[:space:]]*//p' "$workdir/verify.txt" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
-          count="$(grep -Ec "^[[:space:]]*Signer #[0-9]+ certificate SHA-256 digest:" "$workdir/verify.txt" || true)"
+          actual="$(sed -nE 's/^[[:space:]]*(Signer #[0-9]+|V[0-9.]+ Signer( #[0-9]+)?:?)[[:space:]]+certificate SHA-256 digest:[[:space:]]*//p' "$workdir/verify.txt" | tr -d '[:blank:]:' | tr '[:upper:]' '[:lower:]' | sort -u)"
+          count="$(sed -nE 's/^[[:space:]]*Number of signers:[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' "$workdir/verify.txt")"
           echo "APK public certificate SHA-256: $actual (signers: $count)"
           if [[ "$count" != "1" || "$actual" != "$CDM_CERT_SHA256" ]]; then
             echo '::error::Unexpected signing certificate. APK will not be published.'
