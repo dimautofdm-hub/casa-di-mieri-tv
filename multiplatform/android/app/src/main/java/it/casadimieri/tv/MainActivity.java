@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     private GridLayout appGrid;
     private Button appButton;
     private boolean appMode = false;
+    private static final String ANDROID_PAGE = "/local/casa-di-mieri-tv-v03/android-tv.html";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -61,12 +62,17 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 if (!req.isForMainFrame()) return false;
+                if ("cdm-android".equals(req.getUrl().getScheme())) {
+                    if (trustedAndroidPage(view.getUrl())) nativeAction(req.getUrl());
+                    return true;
+                }
                 boolean ok = sameOrigin(req.getUrl().toString());
                 if (!ok) status.setText("Navigazione esterna bloccata. Apri Impostazioni per cambiare server.");
                 return !ok;
             }
             @Override public void onPageFinished(WebView view, String url) {
                 if (sameOrigin(url)) status.setText("Casa Di Mieri TV · " + allowed.getHost());
+                if (trustedAndroidPage(url)) view.evaluateJavascript("window.cdmAndroidNative=true;", null);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError error) {
                 if (req.isForMainFrame()) status.setText("Pagina non raggiungibile. Verifica rete, indirizzo e percorso.");
@@ -143,9 +149,12 @@ public class MainActivity extends Activity {
         web.requestFocus();
     }
     private void goBack() {
-        if (appMode) { showWeb(); if (configured.isEmpty()) showApps(); else appButton.requestFocus(); return; }
-        if (bar.getVisibility()!=View.VISIBLE) { bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE); appButton.requestFocus(); return; }
-        if (web.canGoBack()) web.goBack(); else bar.getChildAt(0).requestFocus();
+        if (appMode) { if (configured.isEmpty()) showApps(); else showWeb(); return; }
+        if (trustedAndroidPage(web.getUrl())) {
+            web.evaluateJavascript("(function(){var b=document.getElementById('back');if(b&&b.offsetWidth&&b.offsetHeight)b.click()})()",null);
+            return;
+        }
+        if (web.canGoBack()) web.goBack();
     }
     @Override public void onBackPressed() { goBack(); }
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
@@ -158,7 +167,42 @@ public class MainActivity extends Activity {
     private void showWeb() {
         appMode=false;
         if(apps!=null) apps.setVisibility(View.GONE);
-        if(web!=null) web.setVisibility(View.VISIBLE);
+        if(web!=null) { web.setVisibility(View.VISIBLE); web.requestFocus(); }
+        if(bar!=null) bar.setVisibility(View.GONE);
+        if(status!=null) status.setVisibility(View.GONE);
+    }
+    private boolean trustedAndroidPage(String raw) {
+        URI u = raw == null ? null : validate(raw);
+        return u != null && sameOrigin(raw) && ANDROID_PAGE.equals(u.getPath());
+    }
+    private void nativeAction(Uri u) {
+        if (!"open".equals(u.getHost()) || u.getPathSegments().size()!=1 || u.getQuery()!=null || u.getFragment()!=null) return;
+        String action=u.getPathSegments().get(0);
+        if ("apps".equals(action)) { showApps(); return; }
+        if ("settings".equals(action)) { configure(); return; }
+        if ("home-settings".equals(action)) { chooseHome(); return; }
+        String pkg;
+        switch(action) {
+            case "TV": pkg="com.mediatek.wwtv.tvcenter"; break;
+            case "Netflix": pkg="com.netflix.ninja"; break;
+            case "Prime Video": pkg="com.amazon.amazonvideo.livingroom"; break;
+            case "YouTube": pkg="com.google.android.youtube.tv"; break;
+            case "DAZN": pkg="com.dazn"; break;
+            case "RaiPlay": pkg="it.rainet.androidtv"; break;
+            case "Mediaset Infinity": pkg="it.mediaset.infinitytv"; break;
+            case "Apple TV": pkg="com.apple.atve.androidtv.appletv"; break;
+            case "Play Store": pkg="com.android.vending"; break;
+            case "TiviMate (Android)": pkg="ar.tvplayer.tv"; break;
+            case "Downloader": pkg="com.esaba.downloader"; break;
+            case "MaxPlayer": pkg="tv.maxplayer.android"; break;
+            default: return;
+        }
+        Intent intent=getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
+        if(intent==null) intent=getPackageManager().getLaunchIntentForPackage(pkg);
+        boolean ok=false;
+        if(intent!=null) try { startActivity(intent); ok=true; } catch(ActivityNotFoundException | SecurityException ignored) {}
+        web.evaluateJavascript("if(window.cdmAndroidResult)window.cdmAndroidResult("+ok+");",null);
+        if(!ok) Toast.makeText(this,"Applicazione non disponibile",Toast.LENGTH_SHORT).show();
     }
     private void chooseHome() {
         try {
@@ -222,11 +266,10 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent);
         if(intent.hasCategory(Intent.CATEGORY_HOME)) {
-            bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE);
             if(configured.isEmpty())showApps(); else openHome();
         }
     }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if(web!=null)web.onResume(); }
+    @Override protected void onResume() { super.onResume(); if(web!=null){web.onResume(); if(!appMode)showWeb();} }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 }
