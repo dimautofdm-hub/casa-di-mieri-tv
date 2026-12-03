@@ -30,6 +30,10 @@ public class MainActivity extends Activity {
     private GridLayout appGrid;
     private Button appButton;
     private boolean appMode = false;
+    private boolean automaticFallback = false;
+    private boolean foreground = false;
+    private final android.os.Handler retryHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable retryHome = () -> { if (foreground && automaticFallback && !configured.isEmpty()) openHome(); };
     private static final String ANDROID_PAGE = "/local/casa-di-mieri-tv-v03/android-tv.html";
 
     @Override public void onCreate(Bundle state) {
@@ -81,7 +85,7 @@ public class MainActivity extends Activity {
                 if (trustedAndroidPage(url)) view.evaluateJavascript("window.cdmAndroidNative=true;", null);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError error) {
-                if (req.isForMainFrame()) { hideBoot(); showApps(); status.setText("Home Assistant non raggiungibile · modalità locale"); }
+                if (req.isForMainFrame() && !appMode) showConnectionFallback();
             }
         });
         root.addView(web, new LinearLayout.LayoutParams(-1,0,1));
@@ -139,10 +143,23 @@ public class MainActivity extends Activity {
         bootOverlay.requestFocus();
         bootOverlay.postDelayed(() -> {
             if(bootVisible&&epoch==bootEpoch){
-                hideBoot(); showApps();
-                status.setText("Home Assistant non raggiungibile · modalità locale");
+                showConnectionFallback();
             }
         },12000);
+    }
+    private void showConnectionFallback() {
+        showApps();
+        automaticFallback=true;
+        status.setText("Home Assistant non raggiungibile · nuovo tentativo automatico");
+        scheduleRetry();
+    }
+    private void scheduleRetry() {
+        retryHandler.removeCallbacks(retryHome);
+        if (foreground && automaticFallback) retryHandler.postDelayed(retryHome, 8000);
+    }
+    private void cancelRetry() {
+        automaticFallback=false;
+        retryHandler.removeCallbacks(retryHome);
     }
     private void hideBoot() {
         bootEpoch++;
@@ -200,6 +217,7 @@ public class MainActivity extends Activity {
         dlg.show();
     }
     private void openHome() {
+        cancelRetry();
         showWeb();
         allowed=validate(configured);
         if (allowed==null) { configure(); return; }
@@ -217,6 +235,10 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() { goBack(); }
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode()==KeyEvent.KEYCODE_TV_INPUT) {
+            if(event.getAction()==KeyEvent.ACTION_UP) openInputs();
+            return true;
+        }
         if(bootVisible){
             if(event.getAction()==KeyEvent.ACTION_UP&&(event.getKeyCode()==KeyEvent.KEYCODE_BACK||event.getKeyCode()==KeyEvent.KEYCODE_MENU)){hideBoot();showApps();}
             return true;
@@ -225,6 +247,9 @@ public class MainActivity extends Activity {
             bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE); showApps(); return true;
         }
         return super.dispatchKeyEvent(event);
+    }
+    private void openInputs() {
+        if (!InputActivity.showInputs(this)) Toast.makeText(this,"Selettore sorgenti non disponibile",Toast.LENGTH_SHORT).show();
     }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private void showWeb() {
@@ -242,6 +267,7 @@ public class MainActivity extends Activity {
         if (!"open".equals(u.getHost()) || u.getPathSegments().size()!=1 || u.getQuery()!=null || u.getFragment()!=null) return;
         String action=u.getPathSegments().get(0);
         if ("apps".equals(action)) { showApps(); return; }
+        if ("inputs".equals(action)) { openInputs(); return; }
         if ("settings".equals(action)) { configure(); return; }
         if ("home-settings".equals(action)) { chooseHome(); return; }
         String pkg;
@@ -277,6 +303,7 @@ public class MainActivity extends Activity {
         }
     }
     private void showApps() {
+        cancelRetry();
         hideBoot();
         appMode=true;
         bar.setVisibility(View.VISIBLE); status.setVisibility(View.VISIBLE);
@@ -333,7 +360,7 @@ public class MainActivity extends Activity {
             if(configured.isEmpty())showApps(); else openHome();
         }
     }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if(web!=null){web.onResume(); if(!appMode&&!bootVisible)showWeb();} }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onPause() { foreground=false; retryHandler.removeCallbacks(retryHome); web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); foreground=true; if(web!=null){web.onResume(); if(automaticFallback) scheduleRetry(); else if(!appMode&&!bootVisible)showWeb();} }
+    @Override protected void onDestroy() { cancelRetry(); web.destroy(); super.onDestroy(); }
 }
