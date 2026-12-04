@@ -1,0 +1,41 @@
+name: Build Casa Di Mieri iOS
+on:
+  push:
+    branches: [ios/native-foundation]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-native.yml'
+      - 'mobile/apple-touch-icon-v3.png'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-native.yml'
+      - 'mobile/apple-touch-icon-v3.png'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare project
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          bash prepare-assets.sh
+          xcodegen generate
+      - name: Build unsigned simulator app
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project CasaDiMieri.xcodeproj -scheme CasaDiMieri -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Upload simulator product
+        uses: actions/upload-artifact@v4
+        with:
+          name: CasaDiMieri-iOS-simulator-unsigned
+          path: ios/DerivedData/Build/Products/Debug-iphonesimulator/CasaDiMieri.app
+          if-no-files-found: error
+          retention-days: 7
