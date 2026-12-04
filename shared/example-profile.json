@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "homeName": "La mia casa",
+  "favorites": [
+    "light.example",
+    "sensor.example"
+  ],
+  "agent": ""
+}

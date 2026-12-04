@@ -162,6 +162,7 @@ struct UniversalHome: View {
                         Form {
                             Section("Personalizzazione") {
                                 TextField("Nome della casa", text: $homeName)
+                                NavigationLink("Trasferisci profilo") { ProfileTransferView() }
                                 Text(server).font(.footnote).textSelection(.enabled)
                             }
                             Button("Scollega installazione", role: .destructive) { disconnect = true }
@@ -212,7 +213,7 @@ struct UniversalHome: View {
 
     private func toggleStar(_ id: String) {
         var list = stars
-        if list.contains(id) { list.remove(id) } else { list.insert(id) }
+        if list.contains(id) { list.remove(id) } else if list.count < 500 { list.insert(id) }
         favorites = list.sorted().joined(separator: "|")
     }
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://casadimieri.example/tv" version="0.1.0" viewmodes="maximized">
+  <tizen:application id="CDMUniv001.SmartHome" package="CDMUniv001" required_version="6.0"/>
+  <content src="index.html"/><icon src="icon.png"/><name>Casa Di Mieri Universal</name>
+  <description>Client Home Assistant configurabile</description>
+  <tizen:profile name="tv-samsung"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <access origin="https://*" subdomains="true"/>
+  <tizen:allow-navigation>https://*</tizen:allow-navigation>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

@@ -1,0 +1,52 @@
+name: Build Casa Di Mieri suite alpha
+on:
+  push:
+    branches: [ios/native-foundation]
+    paths:
+      - 'android/**'
+      - 'shared/**'
+      - 'tizen-universal/**'
+      - '.github/workflows/suite-alpha.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-and-tizen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          node --check shared/web/app.js
+          node --check tizen-universal/main.js
+          python3 -m json.tool shared/profile.schema.json >/dev/null
+          python3 -m json.tool shared/example-profile.json >/dev/null
+          python3 tizen-universal/build.py
+          python3 -m zipfile -t tizen-universal/CasaDiMieriTV-Universal-0.1.0-unsigned.wgt
+          (cd shared/web && zip -q ../../CasaDiMieri-Web-Universal.zip index.html app.js style.css)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CasaDiMieri-Web-and-Samsung-unsigned
+          path: |
+            CasaDiMieri-Web-Universal.zip
+            tizen-universal/*-unsigned.wgt
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          gradle -p android --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CasaDiMieri-Android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
