@@ -39,3 +39,33 @@ jobs:
           path: ios/DerivedData/Build/Products/Debug-iphonesimulator/CasaDiMieri.app
           if-no-files-found: error
           retention-days: 7
+  device:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare project
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          bash prepare-assets.sh
+          xcodegen generate
+      - name: Build unsigned iPhone app
+        working-directory: ios
+        run: |
+          xcodebuild -project CasaDiMieri.xcodeproj -scheme CasaDiMieri -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          mkdir -p package/Payload
+          ditto DerivedData/Build/Products/Release-iphoneos/CasaDiMieri.app package/Payload/CasaDiMieri.app
+          cd package
+          /usr/bin/zip -qry CasaDiMieri-0.2.0-unsigned.ipa Payload
+          /usr/bin/unzip -t CasaDiMieri-0.2.0-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CasaDiMieri-iPhone-IPA-unsigned
+          path: ios/package/CasaDiMieri-0.2.0-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

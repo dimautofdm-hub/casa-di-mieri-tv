@@ -4,7 +4,7 @@ import SwiftUI
 struct CasaDiMieriApp: App {
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            AppRootView()
                 .preferredColorScheme(.dark)
         }
     }
