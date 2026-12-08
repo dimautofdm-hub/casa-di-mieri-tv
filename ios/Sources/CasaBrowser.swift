@@ -133,6 +133,24 @@ final class CasaBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUID
         // Ask the user; never silently grant microphone/camera permission.
         decisionHandler(.prompt)
     }
+
+    // Without this delegate method WKWebView answers every JavaScript confirm()
+    // with "cancel", so the commands of the web interface are silently dropped.
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (Bool) -> Void) {
+        var presenter = webView.window?.rootViewController
+        while let next = presenter?.presentedViewController { presenter = next }
+        guard frame.isMainFrame, let presenter, !presenter.isBeingDismissed else {
+            completionHandler(false)
+            return
+        }
+        let alert = UIAlertController(title: "Casa Di Mieri", message: message,
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Annulla", style: .cancel) { _ in completionHandler(false) })
+        alert.addAction(UIAlertAction(title: "Conferma", style: .default) { _ in completionHandler(true) })
+        presenter.present(alert, animated: true)
+    }
 }
 
 struct BrowserView: UIViewRepresentable {
